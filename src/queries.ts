@@ -1,13 +1,13 @@
 import type {
-  DesktopPluginCodeActionContext,
-  DesktopPluginCodeActionHandlerResult,
-  DesktopPluginOperationContext,
-} from "@bitsentry/plugin-sdk";
+  DesktopConnectorCodeActionContext,
+  DesktopConnectorCodeActionHandlerResult,
+  DesktopConnectorOperationContext,
+} from "@bitsentry/connector-sdk";
 import {
-  PluginHttpError,
+  ConnectorHttpError,
   parseJsonSafely,
   toAbortError,
-} from "@bitsentry/plugin-sdk/http";
+} from "@bitsentry/connector-sdk/http";
 import {
   boundedInteger,
   isPlainRecord,
@@ -18,8 +18,8 @@ import {
   readString,
   readStringArray,
   requireString,
-} from "@bitsentry/plugin-sdk/parsers";
-import { pluginSuccess } from "@bitsentry/plugin-sdk/runtime";
+} from "@bitsentry/connector-sdk/parsers";
+import { connectorSuccess } from "@bitsentry/connector-sdk/runtime";
 
 import {
   buildEventsHogQL,
@@ -83,7 +83,7 @@ function decodeProjectCursorMap<T>(
   return out;
 }
 
-function readQueryParams(context: DesktopPluginCodeActionContext) {
+function readQueryParams(context: DesktopConnectorCodeActionContext) {
   return {
     accessToken: requireString(context.auth.accessToken, "accessToken"),
     apiBase: readApiBase(context.auth),
@@ -114,7 +114,7 @@ async function runAcrossProjects<C, R>(
   projectIds: readonly string[],
   cursors: ReadonlyMap<string, C>,
   queryProject: (projectId: string, startCursor: C | undefined) => Promise<R>,
-  operation?: DesktopPluginOperationContext,
+  operation?: DesktopConnectorOperationContext,
 ) {
   const settled = await mapWithConcurrencySettled(
     projectIds,
@@ -139,7 +139,7 @@ async function runAcrossProjects<C, R>(
     }
     const reason: unknown = outcome.reason;
     const isolatable =
-      reason instanceof PluginHttpError &&
+      reason instanceof ConnectorHttpError &&
       (reason.status === 403 || reason.status === 404);
     if (!isolatable) {
       if (reason instanceof Error) {
@@ -165,7 +165,7 @@ type PageSummary<C> = {
 };
 
 function emptyPage(pluralKind: "issues" | "events") {
-  return pluginSuccess(`Fetched 0 PostHog ${pluralKind}.`, {
+  return connectorSuccess(`Fetched 0 PostHog ${pluralKind}.`, {
     [pluralKind]: [],
     hasMore: false,
   });
@@ -179,7 +179,7 @@ function finalizeQueryResult<C>(
     projectErrors: readonly ProjectError[];
   },
   totalProjects: number,
-): DesktopPluginCodeActionHandlerResult {
+): DesktopConnectorCodeActionHandlerResult {
   const cursors = new Map(page.nextCursors);
   for (const failed of outcome.failedProjects) {
     if (failed.startCursor !== undefined) {
@@ -201,7 +201,7 @@ function finalizeQueryResult<C>(
     data.projectErrors = outcome.projectErrors;
     summary = `Fetched ${String(page.items.length)} PostHog ${pluralKind} (${String(outcome.projectErrors.length)} of ${String(totalProjects)} projects failed).`;
   }
-  return pluginSuccess(summary, data);
+  return connectorSuccess(summary, data);
 }
 
 function buildIssueRecord(row: Record<string, unknown>) {
@@ -363,9 +363,9 @@ function buildIssueItem(
 }
 
 async function queryProjectIssues(
-  context: DesktopPluginCodeActionContext,
+  context: DesktopConnectorCodeActionContext,
   searchQuery: string,
-): Promise<DesktopPluginCodeActionHandlerResult> {
+): Promise<DesktopConnectorCodeActionHandlerResult> {
   const { input, operation } = context;
   const params = readQueryParams(context);
   const projectIds = deduplicateProjectIds(readStringArray(input.projectIds));
@@ -403,11 +403,11 @@ async function queryProjectIssues(
   return finalizeQueryResult("issues", merged, outcome, projectIds.length);
 }
 
-export async function queryIssues(context: DesktopPluginCodeActionContext) {
+export async function queryIssues(context: DesktopConnectorCodeActionContext) {
   return queryProjectIssues(context, readString(context.input.query));
 }
 
-export async function listIssues(context: DesktopPluginCodeActionContext) {
+export async function listIssues(context: DesktopConnectorCodeActionContext) {
   return queryProjectIssues(context, "");
 }
 
@@ -485,8 +485,8 @@ function extractIssueFingerprint(issueId: string) {
 }
 
 export async function listIssueEvents(
-  context: DesktopPluginCodeActionContext,
-): Promise<DesktopPluginCodeActionHandlerResult> {
+  context: DesktopConnectorCodeActionContext,
+): Promise<DesktopConnectorCodeActionHandlerResult> {
   const { input, operation } = context;
   const params = readQueryParams(context);
   const issueId = requireString(input.issueId, "issueId");

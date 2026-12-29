@@ -1,9 +1,9 @@
-# @bitsentry/plugin-posthog
+# @bitsentry/connector-posthog
 
-BitSentry code plugin for PostHog projects and event queries.
+BitSentry code connector for PostHog projects and event queries.
 
-This package is source for a first-party SuperTerminal plugin. In v1, CI builds the
-TypeScript plugin into a single `plugin.js` artifact, uploads that artifact to the
+This package is source for a first-party SuperTerminal connector. In v1, CI builds the
+TypeScript connector into a single `connector.js` artifact, uploads that artifact to the
 BitSentry Cloudflare R2 bucket, and updates the first-party YAML index.
 
 ```sh
@@ -14,5 +14,5 @@ Users install the published artifact through the index, not from an npm package 
 archive:
 
 ```sh
-bitsentry plugin install posthog
+bitsentry connector install posthog
 ```

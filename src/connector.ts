@@ -1,13 +1,13 @@
 import type {
-  DesktopCodePlugin,
-  DesktopCodePluginAction,
-  DesktopPluginCodeActionContext,
-  DesktopPluginDataSourceSetupField,
-  DesktopPluginFieldDefinition,
-  DesktopPluginPersistedDataSourceSetup,
-  DesktopPluginResolveDataSourceSetupContext,
-} from "@bitsentry/plugin-sdk";
-import { createPkceOAuthActions } from "@bitsentry/plugin-sdk/oauth";
+  DesktopCodeConnector,
+  DesktopCodeConnectorAction,
+  DesktopConnectorCodeActionContext,
+  DesktopConnectorDataSourceSetupField,
+  DesktopConnectorFieldDefinition,
+  DesktopConnectorPersistedDataSourceSetup,
+  DesktopConnectorResolveDataSourceSetupContext,
+} from "@bitsentry/connector-sdk";
+import { createPkceOAuthActions } from "@bitsentry/connector-sdk/oauth";
 import {
   isPlainRecord,
   readRecord,
@@ -15,13 +15,13 @@ import {
   readString,
   readStringArray,
   requireString,
-} from "@bitsentry/plugin-sdk/parsers";
+} from "@bitsentry/connector-sdk/parsers";
 import {
-  CURRENT_PLUGIN_CONTRACT_VERSION,
+  CURRENT_CONNECTOR_CONTRACT_VERSION,
   createDataSourceAuthBuilders,
-  pluginField,
-  pluginSuccess,
-} from "@bitsentry/plugin-sdk/runtime";
+  connectorField,
+  connectorSuccess,
+} from "@bitsentry/connector-sdk/runtime";
 
 import {
   POSTHOG_DEFAULT_BASE_URL,
@@ -67,8 +67,8 @@ function resolvePostHogLocation(location: unknown, baseUrl: unknown): string {
 }
 
 function resolvePostHogErrorSourceSetup(
-  context: DesktopPluginResolveDataSourceSetupContext,
-): DesktopPluginPersistedDataSourceSetup {
+  context: DesktopConnectorResolveDataSourceSetupContext,
+): DesktopConnectorPersistedDataSourceSetup {
   const setup = readRecord(context.setupValues);
   const authToken = readString(setup.authToken);
   const location = resolvePostHogLocation(setup.location, setup.baseUrl);
@@ -100,7 +100,7 @@ function toProjectSummary(record: Record<string, unknown>, fallbackId = "") {
   };
 }
 
-async function listOrganizations(context: DesktopPluginCodeActionContext) {
+async function listOrganizations(context: DesktopConnectorCodeActionContext) {
   const rows = await fetchPaginatedRecords(
     context,
     "/api/organizations/",
@@ -113,26 +113,26 @@ async function listOrganizations(context: DesktopPluginCodeActionContext) {
       name: readScalarString(item.name, readScalarString(item.slug, slug)),
     };
   });
-  return pluginSuccess(
+  return connectorSuccess(
     `Fetched ${String(orgs.length)} PostHog organizations.`,
     orgs,
   );
 }
 
-async function listProjects(context: DesktopPluginCodeActionContext) {
+async function listProjects(context: DesktopConnectorCodeActionContext) {
   const orgSlug = readString(context.input.orgSlug);
   let path = "/api/projects/";
   if (orgSlug.length > 0) {
     path = `/api/projects/?organization_id=${encodeURIComponent(orgSlug)}`;
   }
   const rows = await fetchPaginatedRecords(context, path, "project");
-  return pluginSuccess(
+  return connectorSuccess(
     `Fetched ${String(rows.length)} PostHog projects.`,
     rows.map((item) => toProjectSummary(item)),
   );
 }
 
-async function getProject(context: DesktopPluginCodeActionContext) {
+async function getProject(context: DesktopConnectorCodeActionContext) {
   const accessToken = requireString(context.auth.accessToken, "accessToken");
   const projectId = requireProjectId(context.input.projectId);
   const url = joinPostHogPath(
@@ -151,16 +151,16 @@ async function getProject(context: DesktopPluginCodeActionContext) {
     );
   }
   const project = toProjectSummary(payload, projectId);
-  return pluginSuccess(`Fetched PostHog project ${project.id}.`, project);
+  return connectorSuccess(`Fetched PostHog project ${project.id}.`, project);
 }
 
 function setupField(
   key: string,
   label: string,
-  control: DesktopPluginDataSourceSetupField["control"],
+  control: DesktopConnectorDataSourceSetupField["control"],
   required: boolean,
-  extra?: Partial<DesktopPluginDataSourceSetupField>,
-): DesktopPluginDataSourceSetupField {
+  extra?: Partial<DesktopConnectorDataSourceSetupField>,
+): DesktopConnectorDataSourceSetupField {
   return { key, label, required, control, ...extra };
 }
 
@@ -168,36 +168,38 @@ function readAction(
   id: string,
   title: string,
   description: string,
-  fields: DesktopPluginFieldDefinition[],
-  execute: DesktopCodePluginAction["execute"],
-): DesktopCodePluginAction {
+  fields: DesktopConnectorFieldDefinition[],
+  execute: DesktopCodeConnectorAction["execute"],
+): DesktopCodeConnectorAction {
   return { id, title, description, riskLevel: "read", fields, execute };
 }
 
-const orgSlugField = pluginField("orgSlug", "Organization ID");
-const projectIdField = pluginField("projectId", "Project ID", {
+const orgSlugField = connectorField("orgSlug", "Organization ID");
+const projectIdField = connectorField("projectId", "Project ID", {
   required: true,
 });
-const issueIdField = pluginField("issueId", "Issue ID", { required: true });
-const queryField = pluginField("query", "Search query", { defaultValue: "" });
-const projectIdsField = pluginField("projectIds", "Project IDs", {
+const issueIdField = connectorField("issueId", "Issue ID", { required: true });
+const queryField = connectorField("query", "Search query", {
+  defaultValue: "",
+});
+const projectIdsField = connectorField("projectIds", "Project IDs", {
   type: "string_array",
   defaultValue: [],
 });
-const limitField = pluginField("limit", "Limit", {
+const limitField = connectorField("limit", "Limit", {
   type: "number",
   defaultValue: DEFAULT_QUERY_LIMIT,
 });
-const cursorField = pluginField("cursor", "Cursor");
+const cursorField = connectorField("cursor", "Cursor");
 const tailFields = [
   projectIdsField,
   limitField,
   cursorField,
-  pluginField("since", "Since"),
-  pluginField("until", "Until"),
+  connectorField("since", "Since"),
+  connectorField("until", "Until"),
 ];
 
-const plugin: DesktopCodePlugin = {
+const connector: DesktopCodeConnector = {
   type: "data_source",
   id: "posthog",
   name: "PostHog",
@@ -205,7 +207,7 @@ const plugin: DesktopCodePlugin = {
   description:
     "Queries PostHog organizations, projects, exception issues, and events.",
   metadata: {
-    contractVersion: CURRENT_PLUGIN_CONTRACT_VERSION,
+    contractVersion: CURRENT_CONNECTOR_CONTRACT_VERSION,
     dataSource: {
       sourceType: "posthog",
       setupFields: [
@@ -250,8 +252,10 @@ const plugin: DesktopCodePlugin = {
   },
   auth: {
     fields: [
-      pluginField("accessToken", "PostHog personal API key", { secret: true }),
-      pluginField("baseUrl", "PostHog base URL", {
+      connectorField("accessToken", "PostHog personal API key", {
+        secret: true,
+      }),
+      connectorField("baseUrl", "PostHog base URL", {
         defaultValue: POSTHOG_DEFAULT_BASE_URL,
       }),
     ],
@@ -310,5 +314,5 @@ const plugin: DesktopCodePlugin = {
   ],
 };
 
-export { plugin };
-export default plugin;
+export { connector };
+export default connector;
