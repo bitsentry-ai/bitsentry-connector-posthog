@@ -172,7 +172,7 @@ describe("PostHog connector package", () => {
     vi.useRealTimers();
   });
 
-  it("satisfies connector-sdk 0.2.0 schema and manifest safety invariants", () => {
+  it("satisfies connector-sdk 0.4.0 schema and manifest safety invariants", () => {
     const parsed = desktopCodeConnectorSchema.parse(connector);
     const descriptor = toConnectorDescriptor(parsed);
     expect(() => {
