@@ -1,9 +1,9 @@
 import type {
-  DesktopPluginCodeActionContext,
-  DesktopPluginOperationContext,
-} from "@bitsentry/plugin-sdk";
+  DesktopConnectorCodeActionContext,
+  DesktopConnectorOperationContext,
+} from "@bitsentry/connector-sdk";
 import {
-  PluginHttpError,
+  ConnectorHttpError,
   extractJsonErrorField,
   fetchJson,
   redactText,
@@ -11,12 +11,12 @@ import {
   resolveSameOriginUrl,
   toAbortError,
   type FetchJsonResult,
-} from "@bitsentry/plugin-sdk/http";
+} from "@bitsentry/connector-sdk/http";
 import {
   isPlainRecord,
   readScalarString,
   requireString,
-} from "@bitsentry/plugin-sdk/parsers";
+} from "@bitsentry/connector-sdk/parsers";
 
 export const POSTHOG_DEFAULT_BASE_URL = "https://us.posthog.com";
 export const POSTHOG_EU_BASE_URL = "https://eu.posthog.com";
@@ -75,7 +75,7 @@ export async function requestPostHogJson(
   url: string,
   accessToken: string,
   label: string,
-  operation?: DesktopPluginOperationContext,
+  operation?: DesktopConnectorOperationContext,
   jsonBody?: unknown,
   idempotent = false,
 ): Promise<unknown> {
@@ -97,7 +97,10 @@ export async function requestPostHogJson(
   if (result.ok) {
     return result.data;
   }
-  throw new PluginHttpError(result.status, formatPostHogError(result, secrets));
+  throw new ConnectorHttpError(
+    result.status,
+    formatPostHogError(result, secrets),
+  );
 }
 
 function isOutsideBasePath(
@@ -164,7 +167,7 @@ function parsePaginatedPage(payload: unknown, entryName: string) {
 }
 
 export async function fetchPaginatedRecords(
-  context: DesktopPluginCodeActionContext,
+  context: DesktopConnectorCodeActionContext,
   path: string,
   entryName: string,
 ): Promise<Record<string, unknown>[]> {

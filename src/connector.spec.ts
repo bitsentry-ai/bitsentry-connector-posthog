@@ -1,18 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  assertPluginManifestSafety,
-  desktopCodePluginSchema,
-  toPluginDescriptor,
-} from "@bitsentry/plugin-sdk";
-import type { DesktopPluginCodeActionContext } from "@bitsentry/plugin-sdk";
-import { DEFAULT_MAX_BODY_BYTES } from "@bitsentry/plugin-sdk/http";
-import { readRecord, readString } from "@bitsentry/plugin-sdk/parsers";
+  assertConnectorManifestSafety,
+  desktopCodeConnectorSchema,
+  toConnectorDescriptor,
+} from "@bitsentry/connector-sdk";
+import type { DesktopConnectorCodeActionContext } from "@bitsentry/connector-sdk";
+import { DEFAULT_MAX_BODY_BYTES } from "@bitsentry/connector-sdk/http";
+import { readRecord, readString } from "@bitsentry/connector-sdk/parsers";
 import {
   createJsonResponse,
   createStubFetch,
   createTestActionContext,
   createTextResponse,
-} from "@bitsentry/plugin-sdk/testing";
+} from "@bitsentry/connector-sdk/testing";
 
 import {
   buildIssueWhereFilters,
@@ -20,7 +20,7 @@ import {
   mapLevel,
   rowToObject,
 } from "./hogql.js";
-import plugin from "./plugin.js";
+import connector from "./connector.js";
 
 const ISSUE_COLUMNS = [
   "fingerprint",
@@ -54,19 +54,19 @@ const EVENT_COLUMNS = [
 ];
 
 function action(id: string) {
-  const match = plugin.actions.find((candidate) => candidate.id === id);
+  const match = connector.actions.find((candidate) => candidate.id === id);
   if (match === undefined) {
-    throw new Error(`Missing PostHog plugin action: ${id}`);
+    throw new Error(`Missing PostHog connector action: ${id}`);
   }
   return match;
 }
 
 function makeContext(
   input: Record<string, unknown>,
-  overrides?: Partial<DesktopPluginCodeActionContext>,
-): DesktopPluginCodeActionContext {
+  overrides?: Partial<DesktopConnectorCodeActionContext>,
+): DesktopConnectorCodeActionContext {
   return createTestActionContext({
-    pluginId: plugin.id,
+    connectorId: connector.id,
     actionId: "query_issues",
     auth: {
       accessToken: "phx_test_secret_token_123456",
@@ -165,18 +165,18 @@ function makeEventRow(overrides: {
   ];
 }
 
-describe("PostHog plugin package", () => {
+describe("PostHog connector package", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
     vi.useRealTimers();
   });
 
-  it("satisfies plugin-sdk 0.2.0 schema and manifest safety invariants", () => {
-    const parsed = desktopCodePluginSchema.parse(plugin);
-    const descriptor = toPluginDescriptor(parsed);
+  it("satisfies connector-sdk 0.2.0 schema and manifest safety invariants", () => {
+    const parsed = desktopCodeConnectorSchema.parse(connector);
+    const descriptor = toConnectorDescriptor(parsed);
     expect(() => {
-      assertPluginManifestSafety(descriptor);
+      assertConnectorManifestSafety(descriptor);
     }).not.toThrow();
 
     expect(action("exchange_code_for_token").riskLevel).toBe("write");
@@ -186,7 +186,7 @@ describe("PostHog plugin package", () => {
     expect(action("list_issue_events").riskLevel).toBe("read");
   });
 
-  it("executes query_issues through plugin-owned HogQL", async () => {
+  it("executes query_issues through connector-owned HogQL", async () => {
     const stubFetch = createStubFetch([
       {
         status: 200,

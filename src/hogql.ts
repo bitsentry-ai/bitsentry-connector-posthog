@@ -1,13 +1,13 @@
-import type { DesktopPluginOperationContext } from "@bitsentry/plugin-sdk";
-import { parseJsonSafely } from "@bitsentry/plugin-sdk/http";
+import type { DesktopConnectorOperationContext } from "@bitsentry/connector-sdk";
+import { parseJsonSafely } from "@bitsentry/connector-sdk/http";
 import {
   isPlainRecord,
   parseIsoDate,
   readRecordArray,
   readScalarString,
   readString,
-} from "@bitsentry/plugin-sdk/parsers";
-import { RESERVED_OBJECT_KEYS } from "@bitsentry/plugin-sdk/runtime";
+} from "@bitsentry/connector-sdk/parsers";
+import { RESERVED_OBJECT_KEYS } from "@bitsentry/connector-sdk/runtime";
 
 import { joinPostHogPath, requestPostHogJson } from "./http.js";
 
@@ -204,7 +204,7 @@ export async function fetchHogQLPage(
   params: { accessToken: string; apiBase: string; limit: number },
   projectId: string,
   hogQL: string,
-  operation?: DesktopPluginOperationContext,
+  operation?: DesktopConnectorOperationContext,
 ) {
   const path = `/api/projects/${encodeURIComponent(projectId)}/query/`;
   const url = joinPostHogPath(params.apiBase, path);
