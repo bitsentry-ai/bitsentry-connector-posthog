@@ -203,7 +203,7 @@ const connector: DesktopCodeConnector = {
   type: "data_source",
   id: "posthog",
   name: "PostHog",
-  version: "0.1.0",
+  version: "0.4.0",
   description:
     "Queries PostHog organizations, projects, exception issues, and events.",
   metadata: {
